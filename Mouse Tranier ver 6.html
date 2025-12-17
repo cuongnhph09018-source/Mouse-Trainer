@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>V6.1 - Siêu Sao Luyện Chuột (Tiểu Học)</title>
+<style>
+    /* --- PHONG CÁCH TIỂU HỌC (PASTEL & VUI NHỘN) --- */
+    :root {
+        --primary: #FF9F43; /* Cam phấn */
+        --secondary: #54a0ff; /* Xanh da trời */
+        --success: #1dd1a1; /* Xanh lá */
+        --danger: #ff6b6b; /* Đỏ phấn */
+        --bg: #feca57; /* Vàng nhạt nền */
+        --card-bg: #ffffff;
+        --font-main: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+        font-family: var(--font-main);
+        background: radial-gradient(circle, #fff2cc 0%, #ffeaa7 100%);
+        margin: 0; padding: 0;
+        height: 100vh; overflow: hidden;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        user-select: none;
+    }
+
+    /* --- HIỆU ỨNG RUNG & NỔI --- */
+    @keyframes shake { 0% { transform: translateX(0); } 25% { transform: translateX(-5px) rotate(-5deg); } 50% { transform: translateX(5px) rotate(5deg); } 100% { transform: translateX(0); } }
+    @keyframes popIn { 0% { transform: scale(0); opacity: 0; } 80% { transform: scale(1.1); } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-10px); } 100% { transform: translateY(0px); } }
+    
+    .shake-anim { animation: shake 0.4s ease-in-out; }
+    .pop-anim { animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+    h1 { 
+        margin: 10px 0; font-size: 28px; 
+        color: #ff6b6b; text-shadow: 2px 2px 0px #feca57;
+        text-transform: uppercase; font-weight: 900; letter-spacing: 1px;
+    }
+
+    .screen {
+        display: none;
+        width: 95%; max-width: 900px;
+        background: var(--card-bg);
+        padding: 15px; border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        border: 4px solid #fff;
+        position: relative;
+        animation: slideUp 0.5s ease-out;
+    }
+    .active-screen { display: block; }
+    @keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+    /* HEADER */
+    .game-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px dashed #eee; padding-bottom: 10px; margin-bottom: 10px; }
+    .game-title { font-size: 20px; font-weight: 800; color: #576574; margin: 0; }
+    .game-stats { font-weight: bold; font-size: 18px; color: #222f3e; display: flex; align-items: center; gap: 15px; }
+    .stat-badge { background: #f1f2f6; padding: 5px 15px; border-radius: 20px; color: #576574; border: 2px solid #dfe4ea; }
+    .guide-text { margin: 5px 0 10px; color: #8395a7; font-size: 15px; text-align: center; font-style: italic; }
+
+    /* KHUNG GAME */
+    .game-area {
+        width: 100%; height: 400px; /* Tăng chiều cao chút */
+        background-color: #f7f1e3;
+        border: 3px solid #d1ccc0;
+        border-radius: 15px;
+        position: relative; overflow: hidden;
+        cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewport="0 0 24 24" fill="black"><circle cx="12" cy="12" r="10" stroke="white" stroke-width="2"/></svg>') 12 12, auto;
+    }
+
+    /* NÚT BẤM */
+    .btn {
+        padding: 10px 24px; margin: 0 5px; border: none; border-radius: 30px;
+        cursor: pointer; font-size: 16px; font-weight: 800; color: white;
+        box-shadow: 0 5px 0 rgba(0,0,0,0.1);
+        transition: transform 0.1s, box-shadow 0.1s;
+        text-transform: uppercase;
+    }
+    .btn:active { transform: translateY(3px); box-shadow: none; }
+    .btn-primary { background: var(--secondary); box-shadow: 0 5px 0 #2e86de; }
+    .btn-menu { background: #a4b0be; box-shadow: 0 5px 0 #747d8c; font-size: 13px; padding: 8px 15px; }
+    .btn-retry { background: var(--danger); box-shadow: 0 5px 0 #ee5253; }
+    .control-bar { display: flex; justify-content: center; margin-top: 15px; }
+
+    /* MENU CHÍNH */
+    .menu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; padding: 10px; }
+    .menu-card {
+        background: white; border-radius: 15px; padding: 20px;
+        text-align: center; cursor: pointer;
+        border: 2px solid #f1f2f6;
+        transition: all 0.2s;
+    }
+    .menu-card:hover { border-color: var(--secondary); transform: translateY(-5px); box-shadow: 0 10px 20px rgba(84, 160, 255, 0.2); }
+    .menu-icon { font-size: 45px; display: block; margin-bottom: 10px; animation: float 3s ease-in-out infinite; }
+    .menu-title { font-weight: bold; color: #2f3542; display: block; margin-bottom: 5px; }
+    .menu-desc { font-size: 13px; color: #747d8c; }
+
+    /* OVERLAY KẾT QUẢ */
+    .result-overlay {
+        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(255, 255, 255, 0.95);
+        display: flex; flex-direction: column; justify-content: center; align-items: center;
+        z-index: 100; display: none;
+    }
+    .result-box h2 { font-size: 32px; margin: 0 0 10px; }
+    .result-grade { font-size: 80px; margin: 10px 0; display: block; animation: popIn 0.6s cubic-bezier(0.68, -0.55, 0.27, 1.55); }
+    .star-rating { color: #f1c40f; font-size: 40px; margin: 10px 0; text-shadow: 2px 2px 0 #d35400; }
+    
+    /* --- GAME 1: PROGRESS BAR --- */
+    .progress-container { width: 150px; height: 12px; background: #eee; border-radius: 10px; overflow: hidden; border: 1px solid #ccc; }
+    .progress-bar { height: 100%; background: linear-gradient(90deg, #1dd1a1, #10ac84); width: 100%; transition: width 0.2s linear; }
+    .mouse-item { position: absolute; cursor: pointer; transition: transform 0.1s; user-select: none; }
+    .mouse-item:active { transform: scale(0.9); }
+    .score-popup { position: absolute; font-weight: bold; font-size: 20px; animation: floatUp 0.5s forwards; pointer-events: none; }
+    @keyframes floatUp { from{transform: translateY(0); opacity:1;} to{transform: translateY(-30px); opacity:0;} }
+
+    /* --- GAME 2: HOA --- */
+    #flower-grid { display: grid; grid-template-columns: repeat(10, 1fr); grid-template-rows: repeat(5, 1fr); gap: 8px; padding: 20px; width: 92%; height: 90%; }
+    .flower-pot {
+        background: #8d6e63; border-radius: 50%;
+        display: flex; justify-content: center; align-items: center;
+        cursor: pointer; font-size: 24px; box-shadow: inset 2px 2px 5px rgba(0,0,0,0.2);
+    }
+    .flower-pot.bud::after { content: "🌱"; }
+    .flower-pot.bloomed { background: #81C784; pointer-events: none; }
+    .flower-pot.bloomed::after { content: "🌸"; font-size: 32px; animation: popIn 0.3s; }
+    
+    /* --- GAME 3: GIỎ PHÂN LOẠI --- */
+    .toy-item { position: absolute; font-size: 55px; cursor: grab; z-index: 20; transition: transform 0.2s; }
+    .toy-item:active { cursor: grabbing; transform: scale(1.2); }
+    .basket-container {
+        position: absolute; bottom: 10px; width: 45%; height: 130px;
+        border: 4px dashed #ccc; border-radius: 20px;
+        display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+        font-weight: bold; color: #555; background: rgba(255,255,255,0.6);
+        transition: all 0.2s;
+    }
+    .basket-active { transform: scale(1.05); background: rgba(255, 234, 167, 0.8); border-color: #fdcb6e; }
+    #basket-animal { left: 10px; border-color: #2ecc71; color: #27ae60; }
+    #basket-vehicle { right: 10px; border-color: #e17055; color: #d63031; }
+    .basket-label { font-size: 14px; margin-bottom: 5px; text-transform: uppercase; background: #fff; padding: 2px 8px; border-radius: 10px; }
+    .basket-emoji { font-size: 50px; margin-bottom: 10px; opacity: 0.7; }
+
+    /* --- GAME 4: BOM --- */
+    .g4-item { position: absolute; width: 70px; height: 70px; font-size: 50px; display: flex; justify-content: center; align-items: center; cursor: context-menu; transition: transform 0.1s; }
+    .g4-item:hover { transform: scale(1.1); }
+    .warning-border { animation: pulseRed 0.5s infinite; box-shadow: 0 0 15px red; border-radius: 50%; }
+    @keyframes pulseRed { 0% { box-shadow: 0 0 0px red; } 100% { box-shadow: 0 0 20px red; } }
+
+    /* --- GAME 5: MÁY BAY --- */
+    #g5-sky {
+        width: 100%; height: 100%;
+        background: linear-gradient(to bottom, #4facfe 0%, #00f2fe 100%);
+        position: relative; overflow: hidden;
+    }
+    .cloud { position: absolute; font-size: 60px; opacity: 0.6; animation: cloudMove linear infinite; z-index: 1; color: rgba(255,255,255,0.8); }
+    @keyframes cloudMove { from { left: 100%; } to { left: -150px; } }
+    
+    .g5-lane-guide { position: absolute; width: 100%; height: 2px; background: rgba(255,255,255,0.3); z-index: 2; border-bottom: 2px dashed rgba(255,255,255,0.2); }
+    
+    #g5-plane {
+        position: absolute; left: 40px; width: 60px; height: 60px;
+        font-size: 50px; z-index: 10; text-align: center; line-height: 60px;
+        transform: rotate(90deg); transition: top 0.1s ease-out;
+        filter: drop-shadow(5px -5px 0px rgba(0,0,0,0.2));
+    }
+    .g5-shield-effect { filter: drop-shadow(0 0 10px #f1c40f) !important; transform: rotate(90deg) scale(1.1) !important; }
+    
+    .g5-obj { position: absolute; width: 60px; height: 60px; font-size: 45px; z-index: 5; display: flex; justify-content: center; align-items: center; }
+</style>
+</head>
+<body>
+
+    <h1>🖱️ SIÊU SAO LUYỆN CHUỘT V6.1</h1>
+
+    <div id="menu-screen" class="screen active-screen" style="max-width: 700px;">
+        <p class="guide-text">Chào mừng các con! Hãy chọn một bài tập để bắt đầu nhé.</p>
+        <div class="menu-grid">
+            <div class="menu-card" onclick="startGame(1)">
+                <span class="menu-icon">🐹</span>
+                <span class="menu-title">Bắt Chuột Hamster</span>
+                <span class="menu-desc">Click Chuột Trái thật nhanh</span>
+            </div>
+            <div class="menu-card" onclick="startGame(2)">
+                <span class="menu-icon">🌻</span>
+                <span class="menu-title">Vườn Hoa Thần Kỳ</span>
+                <span class="menu-desc">Luyện Click Đúp (Double)</span>
+            </div>
+            <div class="menu-card" onclick="startGame(3)">
+                <span class="menu-icon">🧸</span>
+                <span class="menu-title">Dọn Dẹp Đồ Chơi</span>
+                <span class="menu-desc">Kéo & Thả (Phân loại)</span>
+            </div>
+            <div class="menu-card" onclick="startGame(4)">
+                <span class="menu-icon">💣</span>
+                <span class="menu-title">Chuyên Gia Gỡ Bom</span>
+                <span class="menu-desc">Chuột Trái vs Chuột Phải</span>
+            </div>
+            <div class="menu-card" onclick="startGame(5)" style="background: #e3f2fd; border-color: #2196f3;">
+                <span class="menu-icon">✈️</span>
+                <span class="menu-title">Phi Công Tài Ba</span>
+                <span class="menu-desc">Luyện lăn chuột (Scroll)</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="game1-screen" class="screen">
+        <div class="game-header">
+            <h2 class="game-title">Bài 1: Bắt Chuột Hamster (Cấp <span id="g1-level">1</span>)</h2>
+            <button class="btn btn-menu" onclick="showMenu()">Thoát</button>
+        </div>
+        <div class="game-stats">
+            <div class="progress-container"><div id="g1-time-bar" class="progress-bar"></div></div>
+            <span style="margin-left:10px;">Điểm: <span id="g1-score" style="color:var(--danger)">0</span></span>
+        </div>
+        <p class="guide-text">Bấm <b>Chuột Trái</b> vào 🐹 (+1) hoặc ⭐ (+5). Đừng bấm vào 🌵 (trừ điểm)!</p>
+        <div id="g1-area" class="game-area">
+            <div id="g1-result" class="result-overlay">
+                <div class="result-box text-center">
+                    <h2 style="color:var(--secondary)">HẾT GIỜ!</h2>
+                    <span id="g1-grade" class="result-grade">😐</span>
+                    <p id="g1-msg">Cố lên nhé!</p>
+                    <p>Điểm số: <b id="g1-final-score" style="font-size:24px;">0</b></p>
+                    <div style="margin-top:15px;">
+                        <button class="btn btn-retry" onclick="g1_setup()">🔄 Chơi Lại</button>
+                        <button class="btn btn-primary" onclick="g1_next()">Lên Cấp ➡</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="control-bar"><button id="g1-start-btn" class="btn btn-primary pop-anim" onclick="g1_start()">▶ SẴN SÀNG</button></div>
+    </div>
+
+    <div id="game2-screen" class="screen">
+        <div class="game-header">
+            <h2 class="game-title">Bài 2: Vườn Hoa Thần Kỳ</h2>
+            <button class="btn btn-menu" onclick="showMenu()">Thoát</button>
+        </div>
+        <div class="game-stats">
+            <span>⏱ <span id="g2-time">0.0</span>s</span>
+            <span>🌸 <span id="g2-count">0</span>/50</span>
+        </div>
+        <p class="guide-text">Dùng ngón trỏ ấn <b>Click Đúp (2 lần thật nhanh)</b> để hoa nở nhé!</p>
+        <div id="g2-area" class="game-area" style="background: #C8E6C9; display: flex; align-items: center; justify-content: center;">
+            <div id="flower-grid"></div> 
+            <div id="g2-result" class="result-overlay">
+                <div class="result-box text-center">
+                    <h2 style="color:green">HOA ĐÃ NỞ HẾT!</h2>
+                    <div id="g2-stars" class="star-rating">⭐⭐⭐</div>
+                    <span class="result-grade">🌻</span>
+                    <p>Thời gian: <b id="g2-final-time">0</b>s</p>
+                    <div style="margin-top:15px;"><button class="btn btn-retry" onclick="g2_setup()">🔄 Chơi Lại</button></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="game3-screen" class="screen">
+        <div class="game-header">
+            <h2 class="game-title">Bài 3: Phân Loại Đồ Đạc (Cấp <span id="g3-level">1</span>)</h2>
+            <button class="btn btn-menu" onclick="showMenu()">Thoát</button>
+        </div>
+        <div class="game-stats">Đã dọn: <span id="g3-score">0</span></div>
+        <p class="guide-text">Kéo <b>Động vật</b> vào giỏ Xanh Lá 🐸. Kéo <b>Xe cộ</b> vào giỏ Đỏ 🚗.</p>
+        <div id="g3-area" class="game-area" style="background: #f7f1e3;">
+            <div id="basket-animal" class="basket-container">
+                <span class="basket-emoji">🐸</span>
+                <span class="basket-label">Chuồng Thú</span>
+            </div>
+            <div id="basket-vehicle" class="basket-container">
+                <span class="basket-emoji">🚗</span>
+                <span class="basket-label">Gara Xe</span>
+            </div>
+
+            <div id="g3-result" class="result-overlay">
+                <div class="result-box text-center">
+                    <h2 style="color:#FF9800">GIỎI QUÁ!</h2>
+                    <span class="result-grade">🏆</span>
+                    <p>Con đã phân loại rất chính xác!</p>
+                    <div style="margin-top:15px;">
+                        <button class="btn btn-retry" onclick="g3_setup()">🔄 Chơi Lại</button>
+                        <button class="btn btn-primary" onclick="g3_next()">Level Tiếp ➡</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="control-bar"><button id="g3-start-btn" class="btn btn-primary pop-anim" onclick="g3_start()">▶ BẮT ĐẦU</button></div>
+    </div>
+
+    <div id="game4-screen" class="screen">
+        <div class="game-header">
+            <h2 class="game-title">Bài 4: Gỡ Bom (Cấp <span id="g4-level">1</span>)</h2>
+            <button class="btn btn-menu" onclick="showMenu()">Thoát</button>
+        </div>
+        <div class="game-stats">⏱ <span id="g4-time">30</span>s | Điểm: <span id="g4-score">0</span></div>
+        <p class="guide-text">🎁 Quà = <b>Chuột Trái (Ngón trỏ)</b> | 💣 Bom = <b>Chuột Phải (Ngón giữa)</b></p>
+        <div id="g4-area" class="game-area" style="background: #dff9fb;">
+            <div id="g4-result" class="result-overlay">
+                <div class="result-box text-center" style="padding: 20px;">
+                    <h2 id="g4-result-title">KẾT THÚC</h2>
+                    <span id="g4-grade" class="result-grade">💥</span>
+                    <p id="g4-msg" style="color:#555; max-width: 400px; line-height: 1.5;">...</p>
+                    <div style="margin-top:15px;">
+                        <button class="btn btn-retry" onclick="g4_setup()">🔄 Thử Lại</button>
+                        <button id="g4-next-btn" class="btn btn-primary" onclick="g4_next()">Cấp Tiếp Theo ➡</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="control-bar"><button id="g4-start-btn" class="btn btn-primary pop-anim" onclick="g4_start()">▶ SẴN SÀNG</button></div>
+    </div>
+
+    <div id="game5-screen" class="screen">
+        <div class="game-header">
+            <h2 class="game-title">Bài 5: Phi Công Tài Ba</h2>
+            <button class="btn btn-menu" onclick="showMenu()">Thoát</button>
+        </div>
+        <div class="game-stats">
+            <span>🛡️ <span id="g5-shield-txt" style="color:#aaa">Không</span></span>
+            <span style="margin-left: 15px;">Điểm: <span id="g5-score">0</span></span>
+        </div>
+        <p class="guide-text">Lăn <b>Con Lăn Chuột</b> để tránh bão. Ăn ⭐ để tăng điểm, 🛡️ để bảo vệ.</p>
+        
+        <div id="g5-area" class="game-area">
+            <div id="g5-sky">
+                <div class="cloud" style="top:20px; animation-duration: 15s;">☁️</div>
+                <div class="cloud" style="top:150px; animation-duration: 20s; left: 50%;">☁️</div>
+                <div class="cloud" style="top:300px; animation-duration: 12s; left: 20%;">☁️</div>
+
+                <div class="g5-lane-guide" style="top: 80px;"></div>
+                <div class="g5-lane-guide" style="top: 160px;"></div>
+                <div class="g5-lane-guide" style="top: 240px;"></div>
+                <div class="g5-lane-guide" style="top: 320px;"></div>
+                
+                <div id="g5-plane">✈️</div> 
+                <div id="g5-obstacles"></div>
+            </div>
+            
+            <div id="g5-result" class="result-overlay">
+                <div class="result-box text-center">
+                    <h2 style="color:red">MÁY BAY HẠ CÁNH!</h2>
+                    <span id="g5-grade" class="result-grade">🛬</span>
+                    <p>Danh hiệu: <b id="g5-rank" style="color:blue">Tập Sự</b></p>
+                    <p>Điểm: <b id="g5-final-score">0</b></p>
+                    <div style="margin-top:15px;">
+                        <button class="btn btn-retry" onclick="g5_setup()">🔄 Bay Lại</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="control-bar">
+            <button id="g5-start-btn" class="btn btn-primary pop-anim" onclick="g5_start()">▶ CẤT CÁNH</button>
+        </div>
+    </div>
+
+<script>
+    // --- HỆ THỐNG CHUNG ---
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active-screen'));
+        document.getElementById(id).classList.add('active-screen');
+        stopAll();
+    }
+    function showMenu() { showScreen('menu-screen'); }
+    function startGame(n) {
+        showScreen('game'+n+'-screen');
+        if(n===1) g1_setup();
+        if(n===2) g2_setup();
+        if(n===3) g3_setup();
+        if(n===4) g4_setup();
+        if(n===5) g5_setup();
+    }
+    let timerInterval, spawnInterval, g5Interval;
+    function stopAll() {
+        clearInterval(timerInterval); clearInterval(spawnInterval); clearInterval(g5Interval);
+        document.oncontextmenu = null; 
+        document.getElementById('g5-area').onwheel = null; 
+    }
+    function hideOverlays() {
+        document.querySelectorAll('.result-overlay').forEach(o => o.style.display = 'none');
+    }
+    function createPopup(x, y, text, color) {
+        let p = document.createElement('div');
+        p.className = 'score-popup';
+        p.innerText = text; p.style.left = x+'px'; p.style.top = y+'px'; p.style.color = color;
+        document.body.appendChild(p);
+        setTimeout(()=>p.remove(), 600);
+    }
+
+    // ================= GAME 1: ĐẬP CHUỘT (UPDATE: Thanh thời gian, Chuột Vàng, Bẫy) =================
+    let g1_level=1, g1_score=0, g1_maxTime=20, g1_currTime=20;
+    const g1Area = document.getElementById('g1-area');
+
+    function g1_setup() {
+        g1_score=0; g1_maxTime = 20 + (g1_level * 2); g1_currTime = g1_maxTime;
+        document.getElementById('g1-score').innerText = 0;
+        document.getElementById('g1-time-bar').style.width = '100%';
+        document.getElementById('g1-start-btn').style.display = 'inline-block';
+        Array.from(g1Area.children).forEach(c => { if(c.id !== 'g1-result') c.remove(); });
+        hideOverlays();
+    }
+
+    function g1_start() {
+        document.getElementById('g1-start-btn').style.display = 'none';
+        timerInterval = setInterval(() => {
+            g1_currTime -= 0.1;
+            let percent = (g1_currTime / g1_maxTime) * 100;
+            let bar = document.getElementById('g1-time-bar');
+            bar.style.width = percent + '%';
+            if(percent < 30) bar.style.background = '#ff6b6b';
+            else bar.style.background = 'linear-gradient(90deg, #1dd1a1, #10ac84)';
+
+            if(g1_currTime <= 0) g1_end();
+        }, 100);
+
+        let spawnRate = 1000 - (g1_level * 100); if(spawnRate < 400) spawnRate = 400;
+        g1_spawn();
+        spawnInterval = setInterval(g1_spawn, spawnRate);
+    }
+
+    function g1_spawn() {
+        const type = Math.random(); // 0-0.7: Thường, 0.7-0.9: Vàng, 0.9-1.0: Bẫy
+        const mouse = document.createElement('div');
+        mouse.className = 'mouse-item pop-anim';
+        
+        let content = "🐹"; let score = 1; let isTrap = false;
+        if(type > 0.75) { content = "⭐"; score = 5; } // Chuột vàng
+        if(type > 0.92) { content = "🌵"; isTrap = true; } // Bẫy
+
+        mouse.innerText = content;
+        mouse.style.fontSize = "55px";
+        
+        let maxX = g1Area.clientWidth - 60; let maxY = g1Area.clientHeight - 60;
+        mouse.style.left = Math.floor(Math.random() * maxX) + 'px';
+        mouse.style.top = Math.floor(Math.random() * maxY) + 'px';
+
+        mouse.onmousedown = function(e) {
+            if(e.button !== 0) return;
+            if(isTrap) {
+                g1_score -= 5; if(g1_score<0) g1_score=0;
+                createPopup(e.pageX, e.pageY, "-5", "red");
+                g1Area.classList.add('shake-anim'); setTimeout(()=>g1Area.classList.remove('shake-anim'), 400);
+            } else {
+                g1_score += score;
+                createPopup(e.pageX, e.pageY, "+"+score, "green");
+            }
+            document.getElementById('g1-score').innerText = g1_score;
+            mouse.remove();
+        };
+
+        g1Area.appendChild(mouse);
+        setTimeout(() => { if(mouse.parentElement) mouse.remove(); }, 2000); // Biến mất sau 2s
+    }
+
+    function g1_end() {
+        stopAll();
+        document.getElementById('g1-result').style.display = 'flex';
+        document.getElementById('g1-final-score').innerText = g1_score;
+        let grade="😐"; let msg="Cố gắng nhanh tay hơn nhé!";
+        if(g1_score > 30) { grade="🙂"; msg="Làm tốt lắm!"; }
+        if(g1_score > 80) { grade="🤩"; msg="Siêu sao bắt chuột!"; }
+        document.getElementById('g1-grade').innerText = grade;
+        document.getElementById('g1-msg').innerText = msg;
+    }
+    function g1_next() { g1_level++; document.getElementById('g1-level').innerText = g1_level; g1_setup(); }
+
+
+    // ================= GAME 2: VƯỜN HOA (UPDATE: Shake on slow click + Stars) =================
+    let g2_count=0, g2_startTime=0, g2_checkInt;
+    function g2_setup() {
+        hideOverlays();
+        g2_count=0; g2_startTime=0; clearInterval(g2_checkInt);
+        document.getElementById('g2-count').innerText = "0";
+        document.getElementById('g2-time').innerText = "0.0";
+        const grid = document.getElementById('flower-grid');
+        grid.innerHTML = '';
+        
+        for(let i=0; i<50; i++) {
+            let p = document.createElement('div');
+            p.className = 'flower-pot bud';
+            
+            // Xử lý Click đơn để nhắc nhở
+            let clicks = 0;
+            p.onclick = function() {
+                clicks++;
+                if(clicks === 1) {
+                    setTimeout(() => {
+                        if(clicks === 1 && p.classList.contains('bud')) {
+                            // Người dùng bấm quá chậm -> Rung nhắc nhở
+                            p.classList.add('shake-anim');
+                            setTimeout(()=>p.classList.remove('shake-anim'), 400);
+                        }
+                        clicks = 0;
+                    }, 250); // Khoảng thời gian cho double click
+                }
+            };
+
+            p.ondblclick = function() {
+                if(!p.classList.contains('bud')) return;
+                clicks = 0; // Reset click
+                
+                if(g2_startTime===0) {
+                    g2_startTime = Date.now();
+                    g2_checkInt = setInterval(()=>{
+                        document.getElementById('g2-time').innerText = ((Date.now()-g2_startTime)/1000).toFixed(1);
+                    }, 100);
+                }
+
+                p.classList.remove('bud'); p.classList.add('bloomed');
+                g2_count++;
+                document.getElementById('g2-count').innerText = g2_count;
+                if(g2_count===50) g2_end();
+            }
+            grid.appendChild(p);
+        }
+    }
+
+    function g2_end() {
+        clearInterval(g2_checkInt);
+        let time = parseFloat(document.getElementById('g2-time').innerText);
+        document.getElementById('g2-result').style.display = 'flex';
+        document.getElementById('g2-final-time').innerText = time;
+        
+        let stars = "⭐";
+        if(time < 25) stars = "⭐⭐";
+        if(time < 15) stars = "⭐⭐⭐";
+        document.getElementById('g2-stars').innerText = stars;
+    }
+
+    // ================= GAME 3: KÉO THẢ (UPDATE: Phân loại + Fix Button) =================
+    let g3_level=1, g3_done=0, g3_total=10;
+    const g3Area = document.getElementById('g3-area');
+    const animals = ["🐸", "🐶", "🐱", "🐔", "🐷", "🐼"];
+    const vehicles = ["🚗", "🚕", "🚌", "🚑", "🚒", "🚜"];
+
+    function g3_setup() {
+        hideOverlays();
+        g3_done=0; g3_total = 8 + g3_level * 2;
+        document.getElementById('g3-score').innerText = `0 / ${g3_total}`;
+        
+        document.querySelectorAll('.basket-container').forEach(b => b.classList.remove('basket-active'));
+        Array.from(g3Area.children).forEach(c => { if(!c.id.includes('basket') && c.id !== 'g3-result') c.remove(); });
+        document.getElementById('g3-start-btn').style.display='inline-block';
+    }
+
+    function g3_start() {
+        document.getElementById('g3-start-btn').style.display='none';
+        for(let i=0; i<g3_total; i++) {
+            let isAnimal = Math.random() > 0.5;
+            let icon = isAnimal ? animals[Math.floor(Math.random()*animals.length)] : vehicles[Math.floor(Math.random()*vehicles.length)];
+            let type = isAnimal ? "animal" : "vehicle";
+
+            let t = document.createElement('div');
+            t.className = 'toy-item pop-anim';
+            t.innerText = icon;
+            t.id = "toy-"+i; t.dataset.type = type; t.draggable=true;
+            
+            let maxW = g3Area.clientWidth - 80; let maxH = g3Area.clientHeight - 150; // Tránh khu vực giỏ
+            t.style.left = Math.floor(Math.random()*maxW) + 20 + 'px';
+            t.style.top = Math.floor(Math.random()*maxH) + 20 + 'px';
+            
+            t.ondragstart = (e) => { e.dataTransfer.setData("id", t.id); e.dataTransfer.setData("type", type); setTimeout(()=>t.style.opacity='0.5',0); };
+            t.ondragend = () => t.style.opacity='1';
+            g3Area.appendChild(t);
+        }
+    }
+
+    ['basket-animal', 'basket-vehicle'].forEach(bid => {
+        let b = document.getElementById(bid);
+        let acceptType = bid === 'basket-animal' ? 'animal' : 'vehicle';
+
+        b.ondragover = (e) => { e.preventDefault(); b.classList.add('basket-active'); };
+        b.ondragleave = () => b.classList.remove('basket-active');
+        b.ondrop = (e) => {
+            e.preventDefault(); b.classList.remove('basket-active');
+            let id = e.dataTransfer.getData("id");
+            let type = e.dataTransfer.getData("type");
+            let item = document.getElementById(id);
+            
+            if(item) {
+                if(type === acceptType) {
+                    item.remove();
+                    g3_done++;
+                    document.getElementById('g3-score').innerText = `${g3_done} / ${g3_total}`;
+                    createPopup(e.pageX, e.pageY, "Đúng rồi!", "green");
+                    if(g3_done >= g3_total) document.getElementById('g3-result').style.display = 'flex';
+                } else {
+                    b.classList.add('shake-anim'); setTimeout(()=>b.classList.remove('shake-anim'), 400);
+                    item.style.opacity = 1; // Hiện lại
+                }
+            }
+        };
+    });
+    // Hàm này đã hoạt động do đã thêm <span id="g3-level">
+    function g3_next() { g3_level++; document.getElementById('g3-level').innerText=g3_level; g3_setup(); }
+
+    // ================= GAME 4: GỠ BOM (UPDATE: Cảnh báo, Giải thích) =================
+    let g4_level=1, g4_score=0, g4_time=30;
+    const g4Area = document.getElementById('g4-area');
+    
+    document.addEventListener('contextmenu', e => {
+        if(document.getElementById('game4-screen').classList.contains('active-screen')) e.preventDefault();
+    });
+
+    function g4_setup() {
+        hideOverlays();
+        g4_score=0; g4_time=30;
+        document.getElementById('g4-score').innerText = 0;
+        document.getElementById('g4-time').innerText = 30;
+        Array.from(g4Area.children).forEach(c => { if(c.id!=='g4-result') c.remove(); });
+        document.getElementById('g4-start-btn').style.display='inline-block';
+        document.getElementById('g4-next-btn').style.display='inline-block';
+    }
+
+    function g4_start() {
+        document.getElementById('g4-start-btn').style.display='none';
+        timerInterval = setInterval(()=>{
+            g4_time--; document.getElementById('g4-time').innerText=g4_time;
+            if(g4_time<=0) g4_win();
+        }, 1000);
+
+        let speed = 1500 - (g4_level*150); if(speed<600) speed=600;
+        g4_spawn();
+        spawnInterval = setInterval(g4_spawn, speed);
+    }
+
+    function g4_spawn() {
+        let isBomb = Math.random() > 0.5;
+        let d = document.createElement('div');
+        d.className = 'g4-item pop-anim';
+        d.innerText = isBomb ? "💣" : "🎁";
+        
+        let mw = g4Area.clientWidth - 80, mh = g4Area.clientHeight - 80;
+        d.style.left = Math.floor(Math.random()*mw)+'px';
+        d.style.top = Math.floor(Math.random()*mh)+'px';
+
+        if(isBomb) {
+            setTimeout(() => { if(d.parentElement) d.classList.add('warning-border'); }, 1500);
+        }
+
+        d.onmousedown = function(e) {
+            if(isBomb) {
+                if(e.button===2) { // Phải -> Gỡ đúng
+                    g4_score+=20; d.innerText="💨"; setTimeout(()=>d.remove(),200);
+                } else if(e.button===0) { // Trái -> BÙM! THUA
+                    d.innerText="💥"; g4_gameOver("Con đã bấm nhầm <b>Chuột Trái</b> vào Bom! <br>Hãy nhớ dùng <b>Chuột Phải</b> (ngón giữa) nhé.");
+                }
+            } else { // Quà
+                if(e.button===0) { // Trái -> Nhặt đúng
+                    g4_score+=10; d.remove();
+                } else if(e.button===2) { // Phải -> Sai
+                    createPopup(e.pageX, e.pageY, "Sai nút!", "red");
+                    d.classList.add('shake-anim'); setTimeout(()=>d.classList.remove('shake-anim'),400);
+                }
+            }
+            document.getElementById('g4-score').innerText = g4_score;
+        }
+        g4Area.appendChild(d);
+        setTimeout(()=>{ if(d.parentElement) d.remove(); }, 2500);
+    }
+
+    function g4_gameOver(msg) {
+        stopAll();
+        let overlay = document.getElementById('g4-result');
+        overlay.style.display = 'flex';
+        document.getElementById('g4-result-title').innerText = "BÙM! NỔ RỒI!";
+        document.getElementById('g4-result-title').style.color = "red";
+        document.getElementById('g4-grade').innerText = "😭";
+        document.getElementById('g4-msg').innerHTML = msg; 
+        document.getElementById('g4-next-btn').style.display='none';
+    }
+
+    function g4_win() {
+        stopAll();
+        document.getElementById('g4-result').style.display = 'flex';
+        document.getElementById('g4-result-title').innerText = "THÀNH CÔNG!";
+        document.getElementById('g4-result-title').style.color = "green";
+        document.getElementById('g4-grade').innerText = "😎";
+        document.getElementById('g4-msg').innerText = "Con đã phân biệt chuột rất giỏi!";
+        document.getElementById('g4-next-btn').style.display='inline-block';
+    }
+
+    function g4_next() { g4_level++; document.getElementById('g4-level').innerText=g4_level; g4_setup(); }
+
+    // ================= GAME 5: MÁY BAY (UPDATE: Khiên, Sao, Parallax) =================
+    let g5_lane = 2, g5_score = 0, g5_speed = 3, g5_shield = false;
+    let g5_lastSpawn = 0;
+    const g5Plane = document.getElementById('g5-plane');
+    const g5ObsContainer = document.getElementById('g5-obstacles');
+    const g5_lanesY = [20, 100, 180, 260, 340]; 
+
+    function g5_setup() {
+        hideOverlays();
+        g5_score = 0; g5_speed = 4; g5_lane = 2; g5_lastSpawn = 0; g5_shield = false;
+        g5ObsContainer.innerHTML = '';
+        g5_updatePlane();
+        
+        document.getElementById('g5-score').innerText = "0";
+        document.getElementById('g5-shield-txt').innerText = "Không";
+        document.getElementById('g5-shield-txt').style.color = "#aaa";
+        document.getElementById('g5-start-btn').style.display = 'inline-block';
+
+        document.getElementById('g5-area').onwheel = function(e) {
+            e.preventDefault();
+            if(e.deltaY > 0) { if(g5_lane < 4) g5_lane++; } 
+            else { if(g5_lane > 0) g5_lane--; }
+            g5_updatePlane();
+        };
+    }
+
+    function g5_updatePlane() {
+        g5Plane.style.top = g5_lanesY[g5_lane] + 'px';
+        if(g5_shield) g5Plane.classList.add('g5-shield-effect');
+        else g5Plane.classList.remove('g5-shield-effect');
+    }
+
+    function g5_start() {
+        document.getElementById('g5-start-btn').style.display = 'none';
+        let lastTime = Date.now();
+        g5Interval = setInterval(() => {
+            let now = Date.now();
+            g5_score++;
+            if(g5_score % 10 === 0) document.getElementById('g5-score').innerText = Math.floor(g5_score/10);
+            
+            if(now - g5_lastSpawn > (1500 / (g5_speed/3))) { 
+                g5_spawnObj();
+                g5_lastSpawn = now;
+            }
+
+            document.querySelectorAll('.g5-obj').forEach(obj => {
+                let left = parseFloat(obj.style.left);
+                left -= g5_speed;
+                obj.style.left = left + 'px';
+
+                if(left < -60) obj.remove();
+
+                if(isColliding(g5Plane, obj)) {
+                    let type = obj.dataset.type;
+                    if(type === 'bad') {
+                        if(g5_shield) {
+                            g5_shield = false;
+                            document.getElementById('g5-shield-txt').innerText = "Đã vỡ!";
+                            document.getElementById('g5-shield-txt').style.color = "red";
+                            g5_updatePlane();
+                            obj.remove();
+                            g5Plane.style.transform = "scale(0.8) rotate(90deg)";
+                            setTimeout(()=>g5_updatePlane(), 200);
+                        } else {
+                            g5_gameOver();
+                        }
+                    } else if (type === 'star') {
+                        g5_score += 50; obj.remove();
+                        createPopup(g5Plane.getBoundingClientRect().left, g5Plane.getBoundingClientRect().top, "+5", "yellow");
+                    } else if (type === 'shield') {
+                        g5_shield = true;
+                        document.getElementById('g5-shield-txt').innerText = "Đang bật";
+                        document.getElementById('g5-shield-txt').style.color = "#f1c40f";
+                        g5_updatePlane();
+                        obj.remove();
+                    }
+                }
+            });
+        }, 20);
+    }
+
+    function g5_spawnObj() {
+        let rand = Math.random();
+        let type = 'bad'; let content = "⛈️";
+        if(rand > 0.8) { type = 'star'; content = "⭐"; }
+        if(rand > 0.95 && !g5_shield) { type = 'shield'; content = "🛡️"; } 
+        
+        if(type==='bad') {
+            const bads = ["⛈️", "🦅", "🚁", "👽", "🚀"];
+            content = bads[Math.floor(Math.random()*bads.length)];
+        }
+
+        let obj = document.createElement('div');
+        obj.className = 'g5-obj';
+        obj.innerText = content;
+        obj.dataset.type = type;
+        
+        let rLane = Math.floor(Math.random() * 5);
+        obj.style.left = '900px';
+        obj.style.top = g5_lanesY[rLane] + 'px';
+        g5ObsContainer.appendChild(obj);
+    }
+
+    function isColliding(a, b) {
+        let rA = a.getBoundingClientRect();
+        let rB = b.getBoundingClientRect();
+        let p = 15; 
+        return !(rA.bottom-p < rB.top || rA.top+p > rB.bottom || rA.right-p < rB.left || rA.left+p > rB.right);
+    }
+
+    function g5_gameOver() {
+        stopAll();
+        document.getElementById('g5-result').style.display = 'flex';
+        let final = Math.floor(g5_score/10);
+        document.getElementById('g5-final-score').innerText = final;
+        
+        let rank = "Tập Sự";
+        if(final > 50) rank = "Phi Công Giỏi";
+        if(final > 150) rank = "Cơ Trưởng Xuất Sắc";
+        document.getElementById('g5-rank').innerText = rank;
+    }
+
+</script>
+</body>
+</html>
